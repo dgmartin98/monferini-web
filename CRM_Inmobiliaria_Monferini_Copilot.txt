@@ -1,0 +1,120 @@
+CRM INMOBILIARIA MONFERINI
+Guía de producto y prompts para Codex/Copilot
+Versión: 0.3 — 16/11/2026
+
+OBJETIVO
+Crear un CRM web privado para Inmobiliaria Monferini, usable desde computadora y celular. La primera versión organizará contactos, propiedades y ofertas de venta/alquiler. Después se agregarán consultas, seguimientos, contratos, pagos, importación de Mercado Libre y asistencia de IA.
+
+CÓMO USAR ESTE DOCUMENTO
+- Copiar este archivo a la carpeta raíz del repositorio.
+- En cada tarea, pedirle a Codex que lea este documento y limitar el trabajo al prompt indicado.
+- Este archivo define el alcance y el modelo inicial. Si el repositorio ya contiene código, conservarlo y adaptarse a su estructura; no reemplazar ni borrar trabajo existente.
+- No frenar por detalles menores pendientes: elegir la alternativa sencilla, informarla y continuar dentro del alcance.
+- Antes de cambiar tablas, campos o relaciones, mostrar el cambio propuesto. No hacer cambios de esquema fuera de la tarea solicitada.
+
+STACK DECIDIDO PARA EL MVP
+- Backend: C# y ASP.NET Core sobre .NET 10 LTS.
+- ORM: Entity Framework Core.
+- Base de datos: SQL Server; usar SQL Server Express para desarrollo local en Windows.
+- Frontend: Next.js con TypeScript.
+- Repositorio único, con carpetas /backend y /frontend.
+- No usar Docker en la configuración inicial.
+- No publicar la aplicación todavía. Antes de habilitar acceso por internet, implementar y verificar autenticación y configuración segura.
+- Mantener secretos fuera del repositorio, usando variables de entorno o User Secrets para desarrollo.
+
+DECISIONES DE PRODUCTO ACORDADAS
+- Es una aplicación web privada y responsive, no el sitio público de la inmobiliaria.
+- Una propiedad es el inmueble físico. Una operación es una oferta de venta o alquiler asociada a ese inmueble.
+- Una propiedad puede tener varias operaciones.
+- Una persona puede cumplir más de un rol y vincularse a más de una propiedad.
+- Piso, departamento, unidad y referencias similares se guardan juntos en AddressComplement como texto libre.
+- Los campos que no correspondan o se desconozcan pueden quedar vacíos.
+- Precio, moneda, expensas, estado comercial y enlace de publicación pertenecen a la operación, no a la propiedad.
+- Una consulta de un interesado es distinta de la administración de un contrato ya concretado.
+- No enviar mensajes externos automáticamente. Los borradores de IA requerirán aprobación humana.
+- No incluir datos reales de clientes en ejemplos o datos de prueba.
+
+MODELO RELACIONAL INICIAL
+Usar nombres de tablas y propiedades en inglés con PascalCase. PKs: <Entity>Id. Usar FK explícitas y restricciones referenciales. Valores de catálogo se representan inicialmente con enums/string codes validados por la aplicación; no crear tablas de catálogo adicionales sin necesidad.
+
+1) Contacts — una fila por persona o empresa
+- ContactId: PK.
+- Name: nombre completo o razón social.
+- Phone: opcional.
+- Email: opcional.
+- Notes: opcional.
+- CreatedAt, UpdatedAt.
+
+2) ContactRoles — roles de un contacto; un contacto puede tener varios
+- ContactId: PK compuesta y FK -> Contacts.ContactId.
+- RoleCode: PK compuesta. Valores iniciales: Owner, Buyer, Tenant, Seller, Other.
+
+3) Properties — inmueble físico
+- PropertyId: PK.
+- PropertyType: valores iniciales Apartment, PH, House, Land, Commercial, Garage, Other.
+- Address: dirección en texto.
+- AddressComplement: texto libre opcional para piso, unidad, UF u otra referencia.
+- Neighborhood, City, Province: texto; opcionales salvo Address.
+- Rooms, Bedrooms, Bathrooms: opcionales; números enteros.
+- CoveredAreaM2, SemiCoveredAreaM2, UncoveredAreaM2: opcionales; decimales en m².
+- Notes: opcional.
+
+4) PropertyContacts — vínculo de personas con inmuebles
+- PropertyId: PK compuesta y FK -> Properties.PropertyId.
+- ContactId: PK compuesta y FK -> Contacts.ContactId.
+- RelationshipType: PK compuesta; valor inicial Owner.
+- Permite copropietarios y que un contacto esté relacionado con varios inmuebles.
+
+5) PropertyOperations — oferta de venta o alquiler
+- OperationId: PK.
+- PropertyId: FK -> Properties.PropertyId.
+- OperationType: Sale o Rent.
+- Price: decimal positivo.
+- Currency: código de moneda, inicialmente ARS o USD.
+- ExpensesAmount: opcional.
+- Status: Draft, Active, Reserved, Paused o Closed.
+- PublicationUrl: opcional; una URL por operación en la primera versión.
+- Notes: opcional.
+- CreatedAt, UpdatedAt.
+
+RELACIONES
+- Contacts 1:N ContactRoles.
+- Contacts N:M Properties mediante PropertyContacts.
+- Properties 1:N PropertyOperations.
+- La oferta tiene sus propios precio, moneda, gastos, estado y URL; no duplicar datos del inmueble en PropertyOperations.
+
+ETAPAS
+Etapa 0 — Estructura y primer módulo
+Crear o adaptar el esqueleto del repositorio y completar Contactos de punta a punta: persistencia SQL, API y pantallas web básicas para listar, crear, editar y consultar contactos. Mantener el alcance pequeño; no implementar propiedades todavía.
+
+Etapa 1 — Propiedades y operaciones
+Alta, listado, consulta y edición de inmuebles; vinculación con contactos como propietarios; alta y mantenimiento de operaciones de venta/alquiler. Búsqueda y filtros sencillos por tipo, zona, operación y estado.
+
+Etapa 2 — Consultas y seguimiento
+Tablas previstas: Inquiries y FollowUps.
+- Inquiries tendrá FK obligatoria a Contacts y FK opcional a PropertyOperations.
+- FollowUps tendrá FK obligatoria a Contacts y FK opcional a Inquiries.
+- Definir campos, estados, mensajes, historial y recordatorios antes de implementar esta etapa.
+
+Etapa 3 — Administración de alquileres
+Tablas previstas: RentalContracts, ContractParties, Obligations y Payments.
+Registrar contratos, partes, vigencia, conceptos, vencimientos, pagos parciales y comprobantes. Definir primero las reglas de ajustes, depósitos, expensas y liquidaciones; no asumirlas.
+
+Etapa 4 — Importación de consultas
+Importar el Excel de Mercado Libre con selección de archivo, vista previa, validación, errores por fila y revisión de posibles duplicados antes de guardar. No descartar filas silenciosamente ni enviar mensajes.
+
+Etapa 5 — Panel, IA e integraciones
+Panel con seguimientos, consultas, operaciones activas y vencimientos según los módulos disponibles. IA para resumir consultas y proponer borradores con aprobación humana. Evaluar integraciones externas después; mantener credenciales fuera del código.
+
+PRIMER PROMPT PARA CODEX — EMPEZAR A PROGRAMAR
+“Lee completo CRM_Inmobiliaria_Monferini_Copilot.txt y revisa el estado actual del repositorio. Conserva cualquier código existente. Implementa únicamente la Etapa 0: estructura inicial y módulo Contactos de punta a punta usando el stack y el modelo Contacts/ContactRoles definidos en el documento. El módulo debe permitir listar, crear, consultar y editar contactos y asignarles uno o más roles. Incluye persistencia con SQL Server y una migración de Entity Framework Core. La interfaz debe ser simple y usable en computadora y celular. No implementes Propiedades, Operaciones, Consultas, Pagos, IA, integraciones ni publicación en internet. No inventes campos. Si falta configuración local de SQL Server, deja instrucciones claras y no incluyas credenciales. Antes de tocar el esquema, resume las tablas/campos/relaciones que crearás. Al terminar, indica los archivos modificados y los pasos exactos para ejecutar frontend y backend localmente. No agregues ni ejecutes pruebas automatizadas en esta tarea.”
+
+PROMPT SIGUIENTE — PROPIEDADES Y OPERACIONES
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt. Implementa únicamente la Etapa 1 con Properties, PropertyContacts y PropertyOperations, respetando los campos, claves y relaciones definidos. Agrega pantallas básicas para crear, listar, consultar y editar inmuebles y operaciones. Una propiedad puede tener varias operaciones; cada operación conserva su propio precio, moneda, gastos, estado y URL. No agregues campos ni módulos fuera del documento. Antes de cambiar la base, enumera el esquema que aplicarás.”
+
+REGLAS DE ENTREGA PARA CADA TAREA
+- Mantener cambios acotados y coherentes con la estructura existente.
+- No agregar dependencias o servicios externos sin necesidad.
+- No guardar secretos ni datos reales en el repositorio.
+- Informar cualquier decisión asumida y los comandos para ejecutar localmente.
+- No desplegar ni publicar.
