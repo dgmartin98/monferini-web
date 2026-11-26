@@ -1,5 +1,7 @@
 "use client";
 
+import { ArchiveAction, ArchiveBadge, useCanWrite } from "./session";
+
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { contactRequest, roleLabels } from "./contacts";
@@ -11,6 +13,7 @@ type View =
   | { kind: "form"; contact?: Contact };
 
 export default function ContactsPage() {
+  const canWrite = useCanWrite();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [view, setView] = useState<View>({ kind: "list" });
   const [busy, setBusy] = useState(false);
@@ -91,8 +94,8 @@ export default function ContactsPage() {
       {view.kind !== "list" && <button className="back" onClick={showList} disabled={busy}>← Contactos</button>}
       <div className="heading">
         <h1>{view.kind === "list" ? "Contactos" : view.kind === "detail" ? view.contact.name : contact ? "Editar contacto" : "Nuevo contacto"}</h1>
-        {view.kind === "list" && <button disabled={loading || busy} onClick={() => navigate({ kind: "form" })}>Nuevo contacto</button>}
-        {view.kind === "detail" && <button onClick={() => navigate({ kind: "form", contact })}>Editar</button>}
+        {view.kind === "list" && canWrite && <button disabled={loading || busy} onClick={() => navigate({ kind: "form" })}>Nuevo contacto</button>}
+        {view.kind === "detail" && canWrite && !view.contact.archivedAt && <button onClick={() => navigate({ kind: "form", contact })}>Editar</button>}
       </div>
       {(error || (view.kind === "list" && listError)) && <p className="error" role="alert">{error || listError}</p>}
       {message && <p className="success" role="status">{message}</p>}
@@ -106,21 +109,23 @@ export default function ContactsPage() {
               <li key={row.contactId}>
                 <button className="contact-row" disabled={busy} onClick={() => openContact(row.contactId)}>
                   <span><strong>{row.name}</strong><small>{[row.phone, row.email].filter(Boolean).join(" · ")}</small></span>
-                  <span className="roles">{row.roles.map(role => <span key={role}>{roleLabels[role]}</span>)}</span>
+                  <span className="roles">{row.roles.map(role => <span key={role}>{roleLabels[role]}</span>)}{row.archivedAt && <span>Archivado</span>}</span>
                 </button>
               </li>
             ))}</ul>}
         </section>
       )}
 
-      {view.kind === "detail" && (
+      {view.kind === "detail" && (<>
         <dl className="panel inset detail">
           <div><dt>Teléfono</dt><dd>{view.contact.phone ?? "Sin teléfono"}</dd></div>
           <div><dt>Correo electrónico</dt><dd>{view.contact.email ?? "Sin correo"}</dd></div>
           <div><dt>Roles</dt><dd className="roles">{view.contact.roles.map(role => <span key={role}>{roleLabels[role]}</span>)}</dd></div>
           <div><dt>Notas</dt><dd className="notes">{view.contact.notes ?? "Sin notas"}</dd></div>
         </dl>
-      )}
+        <div className="property-operations"><ArchiveBadge record={view.contact} />
+          <ArchiveAction kind="contacts" id={view.contact.contactId} record={view.contact} done={showList} /></div>
+      </>)}
 
       {view.kind === "form" && (
         <form className="panel inset" onSubmit={save}>

@@ -1,9 +1,9 @@
 CRM INMOBILIARIA MONFERINI
 Guía de producto y prompts para Codex/Copilot
-Versión: 0.3 — 16/11/2026
+Versión: 0.4 — 24/11/2026
 
 OBJETIVO
-Crear un CRM web privado para Inmobiliaria Monferini, usable desde computadora y celular. La primera versión organizará contactos, propiedades y ofertas de venta/alquiler. Después se agregarán consultas, seguimientos, contratos, pagos, importación de Mercado Libre y asistencia de IA.
+Crear un CRM web privado para Inmobiliaria Monferini, usable desde computadora y celular. La primera versión organiza contactos, propiedades y ofertas de venta/alquiler. La prioridad siguiente es ordenar la administración de alquileres: contratos, obligaciones, pagos e historial. También incluirá movimientos generales de ingresos y egresos, consultas, seguimientos, importación de Mercado Libre y asistencia de IA.
 
 CÓMO USAR ESTE DOCUMENTO
 - Copiar este archivo a la carpeta raíz del repositorio.
@@ -27,6 +27,7 @@ DECISIONES DE PRODUCTO ACORDADAS
 - Una propiedad es el inmueble físico. Una operación es una oferta de venta o alquiler asociada a ese inmueble.
 - Una propiedad puede tener varias operaciones.
 - Una persona puede cumplir más de un rol y vincularse a más de una propiedad.
+- Los ingresos y egresos generales se registran en Movimientos y pueden vincularse a un contacto y a uno de los roles que ese contacto tiene asignados.
 - Piso, departamento, unidad y referencias similares se guardan juntos en AddressComplement como texto libre.
 - Los campos que no correspondan o se desconozcan pueden quedar vacíos.
 - Precio, moneda, expensas, estado comercial y enlace de publicación pertenecen a la operación, no a la propiedad.
@@ -47,7 +48,7 @@ Usar nombres de tablas y propiedades en inglés con PascalCase. PKs: <Entity>Id.
 
 2) ContactRoles — roles de un contacto; un contacto puede tener varios
 - ContactId: PK compuesta y FK -> Contacts.ContactId.
-- RoleCode: PK compuesta. Valores iniciales: Owner, Buyer, Tenant, Seller, Other.
+- RoleCode: PK compuesta. Valores iniciales: Owner, Buyer, Tenant, Seller, Landlord, Guarantor, Other.
 
 3) Properties — inmueble físico
 - PropertyId: PK.
@@ -83,6 +84,69 @@ RELACIONES
 - Properties 1:N PropertyOperations.
 - La oferta tiene sus propios precio, moneda, gastos, estado y URL; no duplicar datos del inmueble en PropertyOperations.
 
+MODELO INICIAL PARA ADMINISTRACIÓN DE ALQUILERES
+La administración de alquileres es prioridad del negocio. El CRM empezará con registro y control manual; no calculará ajustes ni liquidaciones automáticamente hasta relevar el circuito real de Monferini.
+
+6) RentalContracts — contrato asociado a un inmueble
+- RentalContractId: PK.
+- PropertyId: FK -> Properties.PropertyId.
+- StartDate, EndDate.
+- MonthlyRent, Currency: monto inicial acordado en el contrato; los importes realmente exigibles por período se registran en Obligations.
+- Status: Draft, Active, Ended o Cancelled.
+- Notes: opcional.
+
+7) ContractParties — personas que participan en un contrato
+- RentalContractId: PK compuesta y FK -> RentalContracts.RentalContractId.
+- ContactId: PK compuesta y FK -> Contacts.ContactId.
+- Role: parte de la PK; Landlord, Tenant o Guarantor.
+- Permite varios locadores, locatarios o garantes.
+
+8) Obligations — importes a controlar por contrato
+- ObligationId: PK.
+- RentalContractId: FK -> RentalContracts.RentalContractId.
+- Concept: texto breve, por ejemplo Rent, Expenses, Deposit u Other.
+- Period: período opcional en formato YYYY-MM.
+- Amount, Currency, DueDate.
+- Notes: opcional.
+- El saldo y estado (pendiente, parcial, pagado o vencido) se calculan a partir del importe, vencimiento y pagos registrados; no duplicar un estado que pueda quedar desactualizado.
+
+9) Payments — pagos recibidos para una obligación
+- PaymentId: PK.
+- ObligationId: FK -> Obligations.ObligationId.
+- Amount, PaidAt.
+- PaymentMethod, ReceiptReference, Notes: opcionales.
+- Una obligación puede tener varios pagos para admitir pagos parciales.
+
+10) ContractRentAdjustments — historial de ajustes de alquiler
+- AdjustmentId: PK.
+- RentalContractId: FK -> RentalContracts.RentalContractId.
+- EffectiveDate.
+- PreviousMonthlyRent, IncreasePercentage, NewMonthlyRent, Currency.
+- Notes: opcional.
+- Registrar el porcentaje ingresado por el usuario, el importe anterior y el nuevo importe calculado. No consultar índices externos ni decidir qué índice corresponde al contrato.
+- El importe vigente se obtiene del último ajuste con EffectiveDate menor o igual a la fecha actual; los ajustes futuros quedan programados y no cambian todavía el importe vigente.
+
+11) FinancialMovements — ingresos y egresos generales de la inmobiliaria
+- FinancialMovementId: PK.
+- MovementType: Income o Expense.
+- MovementDate: fecha del movimiento.
+- Concept: descripción breve obligatoria; Category: categoría opcional como alquiler, comisión, reparación, servicio u otra.
+- Amount: importe positivo; Currency: ARS o USD.
+- ContactId: FK opcional -> Contacts.ContactId.
+- ContactRoleCode: rol opcional del contacto para este movimiento; si se informa, ContactId es obligatorio y la pareja (ContactId, ContactRoleCode) debe existir en ContactRoles.
+- PaymentMethod, ReceiptReference, Notes: opcionales.
+- Los registros deben poder editarse y consultarse; conservar fecha, tipo, importe, moneda, concepto, categoría, contacto y rol para los filtros y resúmenes.
+- Los movimientos generales no reemplazan Obligations/Payments. No crear automáticamente un FinancialMovement por un pago ya cargado en Payments ni volver a cargarlo manualmente, para evitar duplicaciones. Si luego se necesita una vista de caja consolidada, deberá leer ambos registros de forma coordinada y sin duplicarlos.
+
+RELACIONES DE ALQUILERES
+- Properties 1:N RentalContracts.
+- RentalContracts N:M Contacts mediante ContractParties.
+- RentalContracts 1:N Obligations.
+- Obligations 1:N Payments.
+- RentalContracts 1:N ContractRentAdjustments.
+- Contacts 1:N FinancialMovements (opcional); el rol informado en un movimiento debe ser uno asignado a ese contacto en ContactRoles.
+- No generar vencimientos mensuales, ajustes, intereses, liquidaciones al propietario ni mensajes automáticamente hasta definir el procedimiento real.
+
 ETAPAS
 Etapa 0 — Estructura y primer módulo
 Crear o adaptar el esqueleto del repositorio y completar Contactos de punta a punta: persistencia SQL, API y pantallas web básicas para listar, crear, editar y consultar contactos. Mantener el alcance pequeño; no implementar propiedades todavía.
@@ -90,15 +154,22 @@ Crear o adaptar el esqueleto del repositorio y completar Contactos de punta a pu
 Etapa 1 — Propiedades y operaciones
 Alta, listado, consulta y edición de inmuebles; vinculación con contactos como propietarios; alta y mantenimiento de operaciones de venta/alquiler. Búsqueda y filtros sencillos por tipo, zona, operación y estado.
 
-Etapa 2 — Consultas y seguimiento
+Etapa 2 — Administración básica de alquileres (prioridad)
+Implementar primero contratos y sus partes; luego obligaciones y pagos. Registrar contratos, locadores, locatarios, garantes, conceptos, vencimientos, pagos parciales y referencias a comprobantes. Mantener ajustes, intereses y liquidaciones manuales hasta relevar el proceso real.
+
+Etapa 2A — Consultas operativas de alquileres
+- Facilitar la búsqueda de contratos por propiedad, contacto asociado y estado.
+- Crear una pantalla general de historial de pagos que consolide obligaciones y pagos, con filtros por propiedad, contacto, período/fechas y estado.
+
+Etapa 2B — Calculadora e historial de aumentos
+- Permitir seleccionar un contrato, ingresar manualmente un porcentaje y una fecha de vigencia, mostrar el cálculo previo a guardar y conservar cada ajuste en ContractRentAdjustments.
+- No inferir índices, periodicidad ni reglas legales. El usuario aporta el porcentaje conforme a lo pactado para el contrato.
+
+Etapa 3 — Consultas y seguimiento
 Tablas previstas: Inquiries y FollowUps.
 - Inquiries tendrá FK obligatoria a Contacts y FK opcional a PropertyOperations.
 - FollowUps tendrá FK obligatoria a Contacts y FK opcional a Inquiries.
 - Definir campos, estados, mensajes, historial y recordatorios antes de implementar esta etapa.
-
-Etapa 3 — Administración de alquileres
-Tablas previstas: RentalContracts, ContractParties, Obligations y Payments.
-Registrar contratos, partes, vigencia, conceptos, vencimientos, pagos parciales y comprobantes. Definir primero las reglas de ajustes, depósitos, expensas y liquidaciones; no asumirlas.
 
 Etapa 4 — Importación de consultas
 Importar el Excel de Mercado Libre con selección de archivo, vista previa, validación, errores por fila y revisión de posibles duplicados antes de guardar. No descartar filas silenciosamente ni enviar mensajes.
@@ -111,6 +182,21 @@ PRIMER PROMPT PARA CODEX — EMPEZAR A PROGRAMAR
 
 PROMPT SIGUIENTE — PROPIEDADES Y OPERACIONES
 “Lee CRM_Inmobiliaria_Monferini_Copilot.txt. Implementa únicamente la Etapa 1 con Properties, PropertyContacts y PropertyOperations, respetando los campos, claves y relaciones definidos. Agrega pantallas básicas para crear, listar, consultar y editar inmuebles y operaciones. Una propiedad puede tener varias operaciones; cada operación conserva su propio precio, moneda, gastos, estado y URL. No agregues campos ni módulos fuera del documento. Antes de cambiar la base, enumera el esquema que aplicarás.”
+
+PROMPT 3 — CONTRATOS DE ALQUILER Y PARTES
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa las entidades y pantallas existentes. Implementa únicamente RentalContracts y ContractParties con los campos, relaciones y estados definidos en el documento. Permite crear, listar, consultar y editar contratos, vincular el inmueble y asociar varios locadores, locatarios y garantes desde Contacts. Registra el monto mensual inicial y su moneda en el contrato. No implementes todavía obligaciones, pagos, ajustes, intereses, liquidaciones ni avisos automáticos. Antes de modificar la base, enumera las tablas/campos/relaciones. Al terminar, informame brevemente archivos modificados, migración creada, comandos para ejecutarlo y cualquier pendiente o error, así puedo compartirte ese resumen.”
+
+PROMPT 4 — OBLIGACIONES Y PAGOS
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt. Implementa únicamente Obligations y Payments vinculadas a los contratos existentes. Permite registrar conceptos con importe, moneda, período y vencimiento; cargar uno o varios pagos parciales con fecha, medio y referencia al comprobante; y mostrar saldo y estado calculados (pendiente, parcial, pagado o vencido). No generes vencimientos mensuales ni ajustes automáticamente y no implementes liquidaciones al propietario. Antes de modificar la base, enumera tablas/campos/relaciones. Al terminar, informame brevemente archivos modificados, migración creada, comandos para ejecutarlo y cualquier pendiente o error, así puedo compartirte ese resumen.”
+
+PROMPT 5 — BÚSQUEDA DE CONTRATOS E HISTORIAL DE PAGOS
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa Contratos, Obligations y Payments. Conserva lo existente. Agrega filtros en la lista de contratos por propiedad, contacto vinculado (locador, locatario o garante) y estado. Agrega una pantalla general de historial de pagos con filtros por propiedad, contacto, período o fechas y estado de obligación. Muestra obligación, vencimiento, importe adeudado, pagos realizados, saldo, fecha y medio de pago; no dupliques importes cuando haya pagos parciales. Permite abrir el contrato relacionado. No cambies el modelo de datos salvo que sea imprescindible; explica cualquier cambio antes de aplicarlo. Al terminar, resume pantallas, filtros, archivos, comandos para ejecutarlo y pendientes o errores, así puedo compartirte ese resumen.”
+
+PROMPT 6 — CALCULADORA E HISTORIAL DE AUMENTOS
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa RentalContracts. Implementa una pantalla para consultar contratos y registrar ajustes manuales del alquiler usando ContractRentAdjustments. El usuario selecciona contrato, ingresa porcentaje y fecha de vigencia; muestra el importe anterior, el porcentaje y el nuevo importe calculado antes de guardar. Conserva el historial; un ajuste futuro no modifica el importe vigente hasta su fecha de vigencia. No consultes índices externos, no elijas índice ni periodicidad por tu cuenta y no infieras reglas legales. Antes de cambiar la base, enumera tablas/campos/relaciones. Al terminar, resume archivos, migración, fórmula usada, comandos para ejecutarlo y pendientes o errores, así puedo compartirte ese resumen.”
+
+PROMPT 7 — INGRESOS Y EGRESOS GENERALES
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa el estado actual del CRM, incluidos Contacts y ContactRoles, además de Obligations y Payments. Implementa únicamente la Etapa 2C y el modelo FinancialMovements definido en el documento. Crea una pantalla general de Movimientos para registrar, listar, consultar y editar ingresos y egresos. Cada movimiento debe guardar tipo, fecha, concepto, categoría opcional, importe positivo, moneda ARS/USD y, opcionalmente, un contacto y uno de los roles asignados a ese contacto; si se selecciona un rol, debe seleccionarse un contacto y validarse la relación. Medio de pago, referencia del comprobante y notas son opcionales. Agrega filtros por período/fechas, tipo, categoría, contacto y rol, y muestra totales de ingresos, egresos y diferencia sin mezclar monedas. No crees ni dupliques movimientos automáticamente a partir de Obligations/Payments: los pagos ya registrados allí deben seguir siendo la fuente para el historial de pagos de alquileres. No agregues conciliación, caja bancaria, presupuestos ni reportes contables fuera del alcance. Antes de cambiar el esquema, enumera tablas, campos y relaciones, incluyendo la validación de ContactId + ContactRoleCode. Al terminar, resume pantallas, archivos, migración, comandos para ejecutarlo y pendientes o errores, así puedo compartirte ese resumen.”
 
 REGLAS DE ENTREGA PARA CADA TAREA
 - Mantener cambios acotados y coherentes con la estructura existente.

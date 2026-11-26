@@ -1,5 +1,7 @@
 "use client";
 
+import { ArchiveAction, ArchiveBadge, useCanWrite } from "../session";
+
 import { useEffect, useState } from "react";
 import { contactRequest } from "../contacts";
 import { OperationForm, Options, PropertyForm } from "./forms";
@@ -11,6 +13,7 @@ type View = { kind: "list" } | { kind: "detail"; property: Property } |
   { kind: "operationForm"; property: Property; operation?: Operation };
 
 export default function PropertiesPage() {
+  const canWrite = useCanWrite();
   const [view, setView] = useState<View>({ kind: "list" });
   const [rows, setRows] = useState<Property[]>([]);
   const [filters, setFilters] = useState({ search: "", zone: "", propertyType: "", operationType: "", status: "" });
@@ -118,8 +121,8 @@ export default function PropertiesPage() {
       </button>}
       <div className="heading">
         <h1>{title}</h1>
-        {view.kind === "list" && <button disabled={busy} onClick={() => editProperty()}>Nuevo inmueble</button>}
-        {view.kind === "detail" && <button disabled={busy} onClick={() => editProperty(view.property)}>Editar inmueble</button>}
+        {view.kind === "list" && canWrite && <button disabled={busy} onClick={() => editProperty()}>Nuevo inmueble</button>}
+        {view.kind === "detail" && canWrite && !view.property.archivedAt && <button disabled={busy} onClick={() => editProperty(view.property)}>Editar inmueble</button>}
       </div>
       {(error || (view.kind === "list" && listError)) && <p role="alert" className="error">{error || listError}</p>}
       {notice && <p role="status" className="success">{notice}</p>}
@@ -146,7 +149,7 @@ export default function PropertiesPage() {
                 <li key={row.propertyId}>
                   <button className="contact-row" disabled={busy} onClick={() => openProperty(row.propertyId)}>
                     <span><strong>{row.address}</strong><small>{[row.addressComplement, zone(row)].filter(Boolean).join(" · ")}</small></span>
-                    <span className="roles"><span>{propertyTypes[row.propertyType]}</span></span>
+                    <span className="roles"><span>{propertyTypes[row.propertyType]}</span>{row.archivedAt && <span>Archivado</span>}</span>
                   </button>
                 </li>
               ))}</ul>}
@@ -166,17 +169,20 @@ export default function PropertiesPage() {
             view.property.owners.map(owner => <span key={owner.contactId}>{owner.name}</span>) : "Sin propietarios vinculados"}</dd></div>
           {view.property.notes && <div className="wide"><dt>Notas</dt><dd className="notes">{view.property.notes}</dd></div>}
         </dl>
+        <div className="property-operations"><ArchiveBadge record={view.property} />
+          <ArchiveAction kind="properties" id={view.property.propertyId} record={view.property} done={showList} /></div>
         <section className="property-operations">
           <div className="heading">
             <h2>Operaciones</h2>
-            <button onClick={() => navigate({ kind: "operationForm", property: view.property })}>Nueva operación</button>
+            {canWrite && !view.property.archivedAt && <button onClick={() => navigate({ kind: "operationForm", property: view.property })}>Nueva operación</button>}
           </div>
           {view.property.operations.length === 0 && <p className="panel inset">Todavía no hay ofertas de venta o alquiler.</p>}
           {view.property.operations.map(operation => (
             <article className="panel inset operation" key={operation.operationId}>
               <div className="heading">
                 <h3>{operationTypes[operation.operationType]} · {money(operation.price, operation.currency)}</h3>
-                <button className="secondary" onClick={() => navigate({ kind: "operationForm", property: view.property, operation })}>Editar operación</button>
+                {canWrite && !view.property.archivedAt && !operation.archivedAt &&
+                  <button className="secondary" onClick={() => navigate({ kind: "operationForm", property: view.property, operation })}>Editar operación</button>}
               </div>
               <dl className="detail operation-data">
                 <div><dt>Estado</dt><dd>{statuses[operation.status]}</dd></div>
@@ -184,6 +190,9 @@ export default function PropertiesPage() {
                 {operation.publicationUrl && <div><dt>Publicación</dt><dd><a href={operation.publicationUrl} target="_blank" rel="noreferrer">Abrir publicación</a></dd></div>}
                 {operation.notes && <div className="wide"><dt>Notas</dt><dd className="notes">{operation.notes}</dd></div>}
               </dl>
+              <div className="property-operations"><ArchiveBadge record={operation} />
+                <ArchiveAction kind="operations" id={operation.operationId} record={operation}
+                  done={() => openProperty(view.property.propertyId)} /></div>
             </article>
           ))}
         </section>

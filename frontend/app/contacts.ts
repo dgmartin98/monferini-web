@@ -1,8 +1,12 @@
+import type { ArchiveFields } from "./session";
+
 export const roleLabels = {
   Owner: "Propietario",
   Buyer: "Comprador",
   Tenant: "Inquilino",
   Seller: "Vendedor",
+  Landlord: "Locador",
+  Guarantor: "Garante",
   Other: "Otro",
 };
 
@@ -16,7 +20,7 @@ export type ContactInput = {
   roles: Role[];
 };
 
-export type Contact = ContactInput & {
+export type Contact = ContactInput & ArchiveFields & {
   contactId: number;
   createdAt: string;
   updatedAt: string;

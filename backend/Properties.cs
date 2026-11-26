@@ -8,8 +8,11 @@ public enum OperationType { Sale, Rent }
 public enum Currency { ARS, USD }
 public enum OperationStatus { Draft, Active, Reserved, Paused, Closed }
 
-public sealed class Property
+public sealed class Property : IArchivedRecord
 {
+    public DateTimeOffset? ArchivedAt { get; set; }
+    public int? ArchivedBy { get; set; }
+    public string? ArchiveReason { get; set; }
     public int PropertyId { get; set; }
     public PropertyType PropertyType { get; set; }
     public string Address { get; set; } = "";
@@ -36,8 +39,11 @@ public sealed class PropertyContact
     public Contact Contact { get; set; } = null!;
 }
 
-public sealed class PropertyOperation
+public sealed class PropertyOperation : IArchivedRecord
 {
+    public DateTimeOffset? ArchivedAt { get; set; }
+    public int? ArchivedBy { get; set; }
+    public string? ArchiveReason { get; set; }
     public int OperationId { get; set; }
     public int PropertyId { get; set; }
     public OperationType OperationType { get; set; }

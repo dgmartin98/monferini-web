@@ -30,6 +30,17 @@ namespace Monferini.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ContactId"));
 
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -52,6 +63,8 @@ namespace Monferini.Migrations
 
                     b.HasKey("ContactId");
 
+                    b.HasIndex("ArchivedBy");
+
                     b.ToTable("Contacts", (string)null);
                 });
 
@@ -69,6 +82,304 @@ namespace Monferini.Migrations
                     b.ToTable("ContactRoles", (string)null);
                 });
 
+            modelBuilder.Entity("Monferini.ContractParty", b =>
+                {
+                    b.Property<int>("RentalContractId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("RentalContractId", "ContactId", "Role");
+
+                    b.HasIndex("ContactId");
+
+                    b.ToTable("ContractParties", (string)null);
+                });
+
+            modelBuilder.Entity("Monferini.ContractRentAdjustment", b =>
+                {
+                    b.Property<int>("AdjustmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AdjustmentId"));
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("IncreasePercentage")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<decimal>("NewMonthlyRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PreviousMonthlyRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("RentalContractId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AdjustmentId");
+
+                    b.HasIndex("ArchivedBy");
+
+                    b.HasIndex("RentalContractId", "EffectiveDate")
+                        .IsUnique()
+                        .HasFilter("[ArchivedAt] IS NULL");
+
+                    b.ToTable("ContractRentAdjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractRentAdjustments_PositiveValues", "[PreviousMonthlyRent] > 0 AND [IncreasePercentage] > 0 AND [NewMonthlyRent] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Monferini.CrmAccount", b =>
+                {
+                    b.Property<int>("CrmAccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CrmAccountId"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("SessionVersion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("CrmAccountId");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
+                    b.ToTable("CrmAccounts", (string)null);
+                });
+
+            modelBuilder.Entity("Monferini.FinancialMovement", b =>
+                {
+                    b.Property<int>("FinancialMovementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FinancialMovementId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Category")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Concept")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContactRoleCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("MovementDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReceiptReference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FinancialMovementId");
+
+                    b.HasIndex("ArchivedBy");
+
+                    b.HasIndex("MovementDate");
+
+                    b.HasIndex("ContactId", "ContactRoleCode");
+
+                    b.ToTable("FinancialMovements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FinancialMovements_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_FinancialMovements_ContactRole", "[ContactRoleCode] IS NULL OR [ContactId] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Monferini.Obligation", b =>
+                {
+                    b.Property<int>("ObligationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ObligationId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Concept")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Period")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<int>("RentalContractId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ObligationId");
+
+                    b.HasIndex("ArchivedBy");
+
+                    b.HasIndex("RentalContractId");
+
+                    b.ToTable("Obligations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Obligations_Amount", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Monferini.Payment", b =>
+                {
+                    b.Property<int>("PaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ObligationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("PaidAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReceiptReference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("PaymentId");
+
+                    b.HasIndex("ArchivedBy");
+
+                    b.HasIndex("ObligationId");
+
+                    b.ToTable("Payments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount", "[Amount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("Monferini.Property", b =>
                 {
                     b.Property<int>("PropertyId")
@@ -83,6 +394,17 @@ namespace Monferini.Migrations
 
                     b.Property<string>("AddressComplement")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
 
                     b.Property<int?>("Bathrooms")
                         .HasColumnType("int");
@@ -124,6 +446,8 @@ namespace Monferini.Migrations
 
                     b.HasKey("PropertyId");
 
+                    b.HasIndex("ArchivedBy");
+
                     b.ToTable("Properties", (string)null);
                 });
 
@@ -153,6 +477,17 @@ namespace Monferini.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OperationId"));
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -194,12 +529,76 @@ namespace Monferini.Migrations
 
                     b.HasKey("OperationId");
 
+                    b.HasIndex("ArchivedBy");
+
                     b.HasIndex("PropertyId");
 
                     b.ToTable("PropertyOperations", null, t =>
                         {
                             t.HasCheckConstraint("CK_PropertyOperations_Price", "[Price] > 0");
                         });
+                });
+
+            modelBuilder.Entity("Monferini.RentalContract", b =>
+                {
+                    b.Property<int>("RentalContractId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RentalContractId"));
+
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ArchivedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("MonthlyRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("RentalContractId");
+
+                    b.HasIndex("ArchivedBy");
+
+                    b.HasIndex("PropertyId");
+
+                    b.ToTable("RentalContracts", (string)null);
+                });
+
+            modelBuilder.Entity("Monferini.Contact", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Monferini.ContactRole", b =>
@@ -209,6 +608,95 @@ namespace Monferini.Migrations
                         .HasForeignKey("ContactId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Monferini.ContractParty", b =>
+                {
+                    b.HasOne("Monferini.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Monferini.RentalContract", null)
+                        .WithMany("Parties")
+                        .HasForeignKey("RentalContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contact");
+                });
+
+            modelBuilder.Entity("Monferini.ContractRentAdjustment", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Monferini.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("RentalContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Monferini.FinancialMovement", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Monferini.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancialMovements_Contacts");
+
+                    b.HasOne("Monferini.ContactRole", null)
+                        .WithMany()
+                        .HasForeignKey("ContactId", "ContactRoleCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancialMovements_ContactRoles");
+
+                    b.Navigation("Contact");
+                });
+
+            modelBuilder.Entity("Monferini.Obligation", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Monferini.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("RentalContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Monferini.Payment", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Monferini.Obligation", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("ObligationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Monferini.Property", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Monferini.PropertyContact", b =>
@@ -230,6 +718,11 @@ namespace Monferini.Migrations
 
             modelBuilder.Entity("Monferini.PropertyOperation", b =>
                 {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Monferini.Property", null)
                         .WithMany("Operations")
                         .HasForeignKey("PropertyId")
@@ -237,9 +730,30 @@ namespace Monferini.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Monferini.RentalContract", b =>
+                {
+                    b.HasOne("Monferini.CrmAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Monferini.Property", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Property");
+                });
+
             modelBuilder.Entity("Monferini.Contact", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Monferini.Obligation", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Monferini.Property", b =>
@@ -247,6 +761,11 @@ namespace Monferini.Migrations
                     b.Navigation("Operations");
 
                     b.Navigation("Owners");
+                });
+
+            modelBuilder.Entity("Monferini.RentalContract", b =>
+                {
+                    b.Navigation("Parties");
                 });
 #pragma warning restore 612, 618
         }

@@ -80,7 +80,7 @@ internal sealed record OwnerResponse(int ContactId, string Name);
 internal sealed record PropertyResponse(int PropertyId, PropertyType PropertyType, string Address,
     string? AddressComplement, string? Neighborhood, string? City, string? Province, int? Rooms,
     int? Bedrooms, int? Bathrooms, decimal? CoveredAreaM2, decimal? SemiCoveredAreaM2,
-    decimal? UncoveredAreaM2, string? Notes, OwnerResponse[] Owners, PropertyOperation[] Operations)
+    decimal? UncoveredAreaM2, string? Notes, OwnerResponse[] Owners, PropertyOperation[] Operations, DateTimeOffset? ArchivedAt, string? ArchiveReason)
 {
     public static PropertyResponse From(Property row) =>
         new(row.PropertyId, row.PropertyType, row.Address, row.AddressComplement, row.Neighborhood,
@@ -88,5 +88,5 @@ internal sealed record PropertyResponse(int PropertyId, PropertyType PropertyTyp
             row.SemiCoveredAreaM2, row.UncoveredAreaM2, row.Notes,
             row.Owners.OrderBy(owner => owner.Contact.Name)
                 .Select(owner => new OwnerResponse(owner.ContactId, owner.Contact.Name)).ToArray(),
-            row.Operations.OrderBy(operation => operation.OperationId).ToArray());
+            row.Operations.OrderBy(operation => operation.OperationId).ToArray(), row.ArchivedAt, row.ArchiveReason);
 }

@@ -42,10 +42,10 @@ public sealed record ContactInput(string? Name, string? Phone, string? Email, st
 }
 
 public sealed record ContactResponse(int ContactId, string Name, string? Phone, string? Email,
-    string? Notes, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string[] Roles)
+    string? Notes, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string[] Roles, DateTimeOffset? ArchivedAt, string? ArchiveReason)
 {
     public static ContactResponse From(Contact contact) =>
         new(contact.ContactId, contact.Name, contact.Phone, contact.Email, contact.Notes,
             contact.CreatedAt, contact.UpdatedAt,
-            contact.Roles.OrderBy(role => role.RoleCode).Select(role => role.RoleCode.ToString()).ToArray());
+            contact.Roles.OrderBy(role => role.RoleCode).Select(role => role.RoleCode.ToString()).ToArray(), contact.ArchivedAt, contact.ArchiveReason);
 }

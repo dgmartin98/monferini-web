@@ -20,9 +20,11 @@ export const areaFields = {
 };
 
 type Keys<T> = keyof T;
-export type Owner = { contactId: number; name: string };
+export type Owner = { contactId: number; name: string; archivedAt?: string | null };
 
 export type Operation = {
+  archivedAt?: string | null;
+  archiveReason?: string | null;
   operationId: number;
   propertyId: number;
   operationType: Keys<typeof operationTypes>;
@@ -38,6 +40,8 @@ export type Operation = {
 
 export type Property = Record<Keys<typeof textFields>, string | null> &
   Record<Keys<typeof integerFields> | Keys<typeof areaFields>, number | null> & {
+    archivedAt?: string | null;
+    archiveReason?: string | null;
     propertyId: number;
     propertyType: Keys<typeof propertyTypes>;
     address: string;

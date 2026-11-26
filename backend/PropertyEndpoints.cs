@@ -61,6 +61,9 @@ internal static class PropertyEndpoints
             : await properties.Include(row => row.Owners).ThenInclude(row => row.Contact)
                 .Include(row => row.Operations).AsSplitQuery().SingleOrDefaultAsync(row => row.PropertyId == id, cancellation);
         if (property is null) return Results.NotFound();
+        if (property.ArchivedAt.HasValue) return RecordArchives.AlreadyArchived();
+        if (owners.Any(owner => owner.ArchivedAt.HasValue && !property.Owners.Any(existing => existing.ContactId == owner.ContactId)))
+            return Results.Conflict(new { detail = "Elegí propietarios sin archivar para los nuevos vínculos." });
 
         input.Apply(property);
         foreach (var existing in property.Owners.ToArray())
@@ -86,11 +89,12 @@ internal static class PropertyEndpoints
         if (errors.Count > 0) return Results.ValidationProblem(errors);
 
         var operations = db.Set<PropertyOperation>();
+        var property = await db.Set<Property>().FindAsync([propertyId], cancellation);
+        if (property is null) return Results.NotFound();
+        if (property.ArchivedAt.HasValue) return RecordArchives.AlreadyArchived();
         PropertyOperation operation;
         if (id is null)
         {
-            if (!await db.Set<Property>().AnyAsync(row => row.PropertyId == propertyId, cancellation))
-                return Results.NotFound();
             operation = new PropertyOperation { PropertyId = propertyId, CreatedAt = DateTimeOffset.UtcNow };
             operations.Add(operation);
         }
@@ -98,6 +102,7 @@ internal static class PropertyEndpoints
         {
             var existing = await operations.SingleOrDefaultAsync(row => row.PropertyId == propertyId && row.OperationId == id, cancellation);
             if (existing is null) return Results.NotFound();
+            if (existing.ArchivedAt.HasValue) return RecordArchives.AlreadyArchived();
             operation = existing;
         }
 
