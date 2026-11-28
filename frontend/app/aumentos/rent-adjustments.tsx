@@ -48,6 +48,7 @@ function ContractAdjustments({ contractId }: { contractId: number }) {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState<{ input: AdjustmentInput; preview: Preview }>();
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,8 +151,9 @@ function ContractAdjustments({ contractId }: { contractId: number }) {
         </form>}
         <section className="property-operations" aria-labelledby="adjustment-history">
           <div className="heading"><h2 id="adjustment-history">Historial de aumentos</h2></div>
-          {history.adjustments.length === 0 && <p className="panel inset">Todavía no hay aumentos registrados.</p>}
-          {history.adjustments.map(row => (
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir anulados</label>
+          {history.adjustments.filter(row => showArchived || !row.archivedAt).length === 0 && <p className="panel inset">Todavía no hay aumentos registrados.</p>}
+          {history.adjustments.filter(row => showArchived || !row.archivedAt).map(row => (
             <article className="panel inset operation" key={row.adjustmentId}>
               <div className="heading">
                 <h3>{formatDate(row.effectiveDate)}</h3>

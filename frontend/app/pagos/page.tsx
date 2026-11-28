@@ -23,6 +23,7 @@ export default function PaymentHistoryPage() {
   const [optionsError, setOptionsError] = useState("");
   const [query, setQuery] = useState({ params: "" });
   const [result, setResult] = useState<{ query: typeof query; rows: HistoryRow[]; error?: string }>();
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +66,7 @@ export default function PaymentHistoryPage() {
     <form className="panel inset property-operations" onSubmit={filter} onReset={() => setQuery({ params: "" })}>
       <fieldset className="fields">
         <legend>Filtros del historial</legend>
+        <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir anulados</label>
         <RentalFilters properties={properties} contacts={contacts} />
         <label>Período<input name="period" placeholder="AAAA-MM" maxLength={7} pattern="[0-9]{4}-(0[1-9]|1[0-2])" /></label>
         <label>Estado de la obligación
@@ -84,11 +86,11 @@ export default function PaymentHistoryPage() {
     <section className="property-operations" aria-label="Resultados del historial">
       {!current ? <p role="status" className="panel inset">Cargando historial…</p> :
         current.error ? <p role="alert" className="error">{current.error}</p> :
-        current.rows.length === 0 ? <p className="panel inset">No se encontraron obligaciones con estos filtros.</p> :
+          current.rows.filter(({ obligation }) => showArchived || !obligation.archivedAt).length === 0 ? <p className="panel inset">No se encontraron obligaciones con estos filtros.</p> :
         <>
           {(new URLSearchParams(query.params).has("paidFrom") || new URLSearchParams(query.params).has("paidTo")) &&
             <p>Se muestran las obligaciones con algún pago en las fechas elegidas, junto con todos sus pagos registrados.</p>}
-          {current.rows.map(({ obligation: row, ...contract }) => (
+          {current.rows.filter(({ obligation }) => showArchived || !obligation.archivedAt).map(({ obligation: row, ...contract }) => (
             <article key={row.obligationId} className="panel inset operation">
               <div className="heading">
                 <div>
@@ -105,7 +107,7 @@ export default function PaymentHistoryPage() {
               </dl>
               <ArchiveBadge record={row} label="Anulada" />
               <h4>Pagos registrados</h4>
-              {row.payments.length ? <PaymentList row={row} /> : <p>Sin pagos registrados.</p>}
+              {row.payments.filter(payment => showArchived || !payment.archivedAt).length ? <PaymentList row={row} showArchived={showArchived} /> : <p>Sin pagos registrados.</p>}
             </article>
           ))}
         </>}

@@ -46,6 +46,7 @@ public sealed class PropertyOperation : IArchivedRecord
     public string? ArchiveReason { get; set; }
     public int OperationId { get; set; }
     public int PropertyId { get; set; }
+    public Property Property { get; set; } = null!;
     public OperationType OperationType { get; set; }
     public decimal Price { get; set; }
     public Currency Currency { get; set; }
@@ -68,7 +69,7 @@ internal static class PropertyModel
         properties.Property(row => row.SemiCoveredAreaM2).HasPrecision(18, 2);
         properties.Property(row => row.UncoveredAreaM2).HasPrecision(18, 2);
         properties.HasMany(row => row.Owners).WithOne().HasForeignKey(row => row.PropertyId);
-        properties.HasMany(row => row.Operations).WithOne().HasForeignKey(row => row.PropertyId);
+        properties.HasMany(row => row.Operations).WithOne(row => row.Property).HasForeignKey(row => row.PropertyId);
 
         var contacts = model.Entity<PropertyContact>();
         contacts.ToTable("PropertyContacts");

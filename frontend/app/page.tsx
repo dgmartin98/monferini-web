@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArchiveAction, ArchiveBadge, useCanWrite } from "./session";
 
 import { useEffect, useState } from "react";
@@ -22,6 +23,7 @@ export default function ContactsPage() {
   const [listError, setListError] = useState("");
   const [message, setMessage] = useState("");
   const [revision, setRevision] = useState(0);
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,6 +91,7 @@ export default function ContactsPage() {
   }
 
   const contact = view.kind === "list" ? undefined : view.contact;
+  const visibleContacts = contacts.filter(row => showArchived || !row.archivedAt);
   return (
     <>
       {view.kind !== "list" && <button className="back" onClick={showList} disabled={busy}>← Contactos</button>}
@@ -102,10 +105,11 @@ export default function ContactsPage() {
 
       {view.kind === "list" && (
         <section className="panel" aria-label="Lista de contactos">
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir archivados</label>
           {loading ? <p className="inset" role="status">Cargando contactos…</p> : listError ?
             <div className="inset"><button className="secondary" onClick={showList}>Volver a intentar</button></div> :
-            contacts.length === 0 ? <p className="inset">Todavía no hay contactos.</p> :
-            <ul className="contact-list">{contacts.map(row => (
+            visibleContacts.length === 0 ? <p className="inset">{contacts.length ? "No hay contactos para mostrar con este filtro." : "Todavía no hay contactos."}</p> :
+            <ul className="contact-list">{visibleContacts.map(row => (
               <li key={row.contactId}>
                 <button className="contact-row" disabled={busy} onClick={() => openContact(row.contactId)}>
                   <span><strong>{row.name}</strong><small>{[row.phone, row.email].filter(Boolean).join(" · ")}</small></span>
@@ -125,6 +129,7 @@ export default function ContactsPage() {
         </dl>
         <div className="property-operations"><ArchiveBadge record={view.contact} />
           <ArchiveAction kind="contacts" id={view.contact.contactId} record={view.contact} done={showList} /></div>
+        <p className="property-operations"><Link href={`/consultas?contactId=${view.contact.contactId}`}>Ver consultas y seguimientos de {view.contact.name}</Link></p>
       </>)}
 
       {view.kind === "form" && (

@@ -56,7 +56,7 @@ export default function AccountsPage() {
         <label>{row ? "Nueva contraseña (opcional)" : "Contraseña"}
           <input name="password" type="password" autoComplete="new-password" required={!row} minLength={12} maxLength={128} />
         </label>
-        <label>Rol<select name="role" defaultValue={row?.role ?? "Reader"} disabled={self}><Options labels={accountRoles} /></select></label>
+        <label>Rol<select name="role" defaultValue={row?.role ?? "ReadOnly"} disabled={self}><Options labels={accountRoles} /></select></label>
         <div className="role-options"><label><input type="checkbox" name="active" defaultChecked={row?.active ?? true} disabled={self} /> Activo</label></div>
         <div className="actions wide">
           <button type="submit">Guardar usuario</button>

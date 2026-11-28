@@ -112,9 +112,23 @@ Liberá el puerto 5080 antes de arrancar la API. El usuario inicial se crea solo
 
 Las bajas conservan el registro, la fecha, el usuario y el motivo. Para anular una obligación, anulá primero sus pagos activos. Para corregir el importe o la fecha de un aumento, anulalo y registrá el ajuste correcto en orden de vigencia. Las notas de un aumento se pueden editar directamente. El vaciado por SQL conserva también las cuentas de usuario.
 
+## Consultas, seguimientos e importación de Mercado Libre
+
+Las migraciones `AddInquiriesAndFollowUps` y `AddInquiryImportSourceData` agregan consultas, seguimientos y la fila original de importaciones para revisar su origen. Aplicalas con:
+
+```powershell
+dotnet ef database update --project .\backend\Monferini.Api.csproj
+```
+
+En **Consultas y seguimientos** se pueden registrar y editar consultas y seguimientos, filtrar por contacto, estado y fechas, y consultar el historial desde la ficha del contacto o de una consulta. La API valida que una consulta y el seguimiento vinculado pertenezcan al mismo contacto.
+
+En **Importar Excel**, cargá un archivo `.xlsx` (primera hoja, hasta 10 MB y 5000 filas), asigná las columnas y revisá cada fila antes de importarla. Las coincidencias por correo, teléfono o nombre se muestran como posibles duplicados; elegí un contacto existente o confirmá explícitamente la creación de uno nuevo y su rol. Ninguna fila se descarta en silencio. Se guarda la fila de origen en la consulta. El canal importado queda como `Portal`; las fechas reconocidas se conservan y, si no se selecciona una fecha, se usa el momento de importación.
+
+La guía de circuito para revisar con Monferini está en [ALQUILERES_FLUJO_PARA_VALIDAR.md](ALQUILERES_FLUJO_PARA_VALIDAR.md). No se implementan liquidaciones ni reglas de negocio pendientes de confirmar.
+
 ## Estructura
 
 - `backend/` contiene la API ASP.NET Core, el modelo de Entity Framework Core y la migración inicial.
 - `frontend/` contiene la interfaz Next.js y la conexión local con la API.
 - `.config/dotnet-tools.json` fija la versión de la herramienta de migración.
-- `CRM_Inmobiliaria_Monferini_Copilot.txt` contiene la guía de producto original.
+- `CRM_Inmobiliaria_Monferini_Copilot.txt` contiene la guía de producto y los prompts actualizados.

@@ -88,6 +88,8 @@ app.MapRentalContracts();
 app.MapRentalObligations();
 app.MapContractRentAdjustments();
 app.MapFinancialMovements();
+app.MapInquiries();
+app.MapInquiryImport();
 app.MapCrmAccounts();
 app.MapRecordArchives();
 await CrmAccounts.Bootstrap(app);

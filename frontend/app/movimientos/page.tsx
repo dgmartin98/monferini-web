@@ -26,6 +26,7 @@ export default function MovementsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,6 +118,7 @@ export default function MovementsPage() {
       <form className="panel inset" onSubmit={filter} onReset={() => setQuery({ params: "" })}>
         <fieldset className="fields">
           <legend>Filtros de movimientos</legend>
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir archivados</label>
           <label>Período<input name="period" placeholder="AAAA-MM" maxLength={7} pattern="[0-9]{4}-(0[1-9]|1[0-2])" /></label>
           <label>Tipo
             <select name="movementType"><option value="">Todos los tipos</option><Options labels={movementTypes} /></select>
@@ -156,7 +158,7 @@ export default function MovementsPage() {
             </div>
             <section className="panel property-operations" aria-label="Listado de movimientos">
               {current.data.rows.length === 0 ? <p className="inset">No se encontraron movimientos.</p> :
-                <ul className="contact-list">{current.data.rows.map(row => (
+                <ul className="contact-list">{current.data.rows.filter(row => showArchived || !row.archivedAt).map(row => (
                   <li key={row.financialMovementId}>
                     <button className="contact-row" disabled={busy} onClick={() => void open(row.financialMovementId)}>
                       <span><strong>{row.concept}</strong><small>{formatDate(row.movementDate)}

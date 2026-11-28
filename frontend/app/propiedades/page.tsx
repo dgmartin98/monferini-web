@@ -23,6 +23,7 @@ export default function PropertiesPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,6 +98,7 @@ export default function PropertiesPage() {
   }
 
   const matches = rows.filter(row =>
+    (showArchived || !row.archivedAt) &&
     normalize(row.address + " " + (row.addressComplement ?? "")).includes(normalize(filters.search)) &&
     normalize(zone(row)).includes(normalize(filters.zone)) &&
     (!filters.propertyType || row.propertyType === filters.propertyType) &&
@@ -129,6 +131,7 @@ export default function PropertiesPage() {
 
       {view.kind === "list" && <>
         <div className="panel inset property-filters">
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir archivados</label>
           <label>Dirección<input value={filters.search} onChange={event => setFilters({ ...filters, search: event.target.value })} /></label>
           <label>Zona<input value={filters.zone} onChange={event => setFilters({ ...filters, zone: event.target.value })} placeholder="Barrio, ciudad o provincia" /></label>
           <label>Tipo<select value={filters.propertyType} onChange={event => setFilters({ ...filters, propertyType: event.target.value })}>
@@ -176,8 +179,9 @@ export default function PropertiesPage() {
             <h2>Operaciones</h2>
             {canWrite && !view.property.archivedAt && <button onClick={() => navigate({ kind: "operationForm", property: view.property })}>Nueva operación</button>}
           </div>
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir operaciones archivadas</label>
           {view.property.operations.length === 0 && <p className="panel inset">Todavía no hay ofertas de venta o alquiler.</p>}
-          {view.property.operations.map(operation => (
+          {view.property.operations.filter(operation => showArchived || !operation.archivedAt).map(operation => (
             <article className="panel inset operation" key={operation.operationId}>
               <div className="heading">
                 <h3>{operationTypes[operation.operationType]} · {money(operation.price, operation.currency)}</h3>

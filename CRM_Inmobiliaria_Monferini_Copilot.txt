@@ -1,6 +1,6 @@
 CRM INMOBILIARIA MONFERINI
 Guía de producto y prompts para Codex/Copilot
-Versión: 0.4 — 24/11/2026
+Versión: 0.6 — 26/11/2026
 
 OBJETIVO
 Crear un CRM web privado para Inmobiliaria Monferini, usable desde computadora y celular. La primera versión organiza contactos, propiedades y ofertas de venta/alquiler. La prioridad siguiente es ordenar la administración de alquileres: contratos, obligaciones, pagos e historial. También incluirá movimientos generales de ingresos y egresos, consultas, seguimientos, importación de Mercado Libre y asistencia de IA.
@@ -167,9 +167,11 @@ Etapa 2B — Calculadora e historial de aumentos
 
 Etapa 3 — Consultas y seguimiento
 Tablas previstas: Inquiries y FollowUps.
-- Inquiries tendrá FK obligatoria a Contacts y FK opcional a PropertyOperations.
-- FollowUps tendrá FK obligatoria a Contacts y FK opcional a Inquiries.
-- Definir campos, estados, mensajes, historial y recordatorios antes de implementar esta etapa.
+- Inquiries: InquiryId (PK), ContactId (FK obligatoria -> Contacts), OperationId (FK opcional -> PropertyOperations), ReceivedAt, Channel (texto/código validado: Phone, WhatsApp, Email, Web, Portal, Other), Message (texto opcional), Status (Open, Answered, Closed), Notes opcional.
+- FollowUps: FollowUpId (PK), ContactId (FK obligatoria -> Contacts), InquiryId (FK opcional -> Inquiries), Type (Call, WhatsApp, Email, Visit, Other), Description, DueAt opcional, Status (Pending, Completed, Cancelled), CompletedAt opcional, Notes opcional.
+- Si un FollowUp se vincula a una Inquiry, ambos deben corresponder al mismo Contact; validar en la aplicación.
+- Contactos, consultas y seguimientos deben mostrar el historial relacionado y permitir buscar por contacto, estado y fechas. No enviar recordatorios ni mensajes automáticamente en esta etapa.
+- No incorporar campos o flujos adicionales fuera de este alcance.
 
 Etapa 4 — Importación de consultas
 Importar el Excel de Mercado Libre con selección de archivo, vista previa, validación, errores por fila y revisión de posibles duplicados antes de guardar. No descartar filas silenciosamente ni enviar mensajes.
@@ -197,6 +199,50 @@ PROMPT 6 — CALCULADORA E HISTORIAL DE AUMENTOS
 
 PROMPT 7 — INGRESOS Y EGRESOS GENERALES
 “Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa el estado actual del CRM, incluidos Contacts y ContactRoles, además de Obligations y Payments. Implementa únicamente la Etapa 2C y el modelo FinancialMovements definido en el documento. Crea una pantalla general de Movimientos para registrar, listar, consultar y editar ingresos y egresos. Cada movimiento debe guardar tipo, fecha, concepto, categoría opcional, importe positivo, moneda ARS/USD y, opcionalmente, un contacto y uno de los roles asignados a ese contacto; si se selecciona un rol, debe seleccionarse un contacto y validarse la relación. Medio de pago, referencia del comprobante y notas son opcionales. Agrega filtros por período/fechas, tipo, categoría, contacto y rol, y muestra totales de ingresos, egresos y diferencia sin mezclar monedas. No crees ni dupliques movimientos automáticamente a partir de Obligations/Payments: los pagos ya registrados allí deben seguir siendo la fuente para el historial de pagos de alquileres. No agregues conciliación, caja bancaria, presupuestos ni reportes contables fuera del alcance. Antes de cambiar el esquema, enumera tablas, campos y relaciones, incluyendo la validación de ContactId + ContactRoleCode. Al terminar, resume pantallas, archivos, migración, comandos para ejecutarlo y pendientes o errores, así puedo compartirte ese resumen.”
+
+PROMPT 8 — CONSULTAS Y SEGUIMIENTOS
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa el estado actual de Contacts, ContactRoles, Properties y PropertyOperations. Implementa únicamente la Etapa 3 con Inquiries y FollowUps según el modelo del documento. Permite registrar, listar, consultar y editar consultas recibidas; asociarlas obligatoriamente a un contacto y opcionalmente a una operación inmobiliaria; y registrar su canal, mensaje, fecha, estado y notas. Permite registrar seguimientos asociados obligatoriamente a un contacto y opcionalmente a una consulta, con tipo, descripción, fecha prevista opcional, estado, fecha de realización y notas. Valida que el contacto del seguimiento coincida con el de la consulta vinculada. Agrega pantallas/listados con filtros por contacto, estado y fechas, y acceso al historial desde la ficha del contacto o consulta. No envíes mensajes ni recordatorios automáticamente y no implementes importación de Excel todavía. Antes de modificar la base, enumera tablas/campos/relaciones. Al terminar, resume archivos, migración, pantallas, comandos para ejecutar y pendientes o errores, así puedo compartirte ese resumen.”
+
+
+
+RESPUESTA A LA PREGUNTA ABIERTA DE CODEX — BAJAS
+Decisión acordada: archivar o anular conservando historial. No borrar físicamente desde la aplicación registros vinculados a contratos, obligaciones, pagos o ajustes. Las anulaciones deben guardar fecha, usuario responsable y motivo. Los registros generales que ya no se usan se archivan y quedan fuera de los listados por defecto, pero pueden consultarse con un filtro de archivados.
+
+ROLES DE ACCESO PROPUESTOS
+- Administrator: administrar usuarios y permisos; altas y cambios; autorizar archivos/anulaciones.
+- Operator: consultar, crear y editar información operativa; no administrar usuarios ni borrar/anular.
+- ReadOnly: consultar sin modificar.
+- Los permisos deben validarse también en la API, no solamente ocultando botones en el frontend. No publicar ni habilitar acceso externo en esta etapa.
+
+HOJA DE RUTA DESPUÉS DEL PROMPT 8
+1. Completar el ABM pendiente, autenticación, roles y archivado/anulación segura.
+2. Unificar y mejorar el frontend con la identidad visual Monferini.
+3. Importar consultas de Mercado Libre desde Excel con vista previa, validaciones y revisión de duplicados.
+4. Relevar el circuito real de administración de alquileres antes de programar liquidaciones al propietario. El circuito deberá aclarar cobros recibidos, gastos atribuibles, honorarios, saldo a rendir, fecha y forma de pago, moneda y comprobantes. No duplicar registros existentes de Payments o FinancialMovements.
+5. Luego diseñar y desarrollar liquidaciones e informes por propietario, vinculando movimientos a propiedad/contrato cuando haga falta y manteniendo monedas separadas.
+6. Incorporar mantenimiento y reparaciones con seguimiento por inmueble, contacto responsable, estado, fechas y costos, después de validar cómo lo gestiona Monferini.
+7. Incorporar documentos de inmuebles, contratos y contactos; fechas importantes de vencimiento; agenda y alertas internas.
+8. Cerrar con un panel de actividad y reportes útiles. Evaluar automatizaciones, WhatsApp/email e IA solo cuando los circuitos manuales estén claros.
+
+No implementar liquidaciones, mantenimiento, almacenamiento de documentos ni envíos automáticos antes de definir el flujo y sus datos con Monferini. Mantener cada prompt en una tarea acotada.
+
+PROMPT 9 — COMPLETAR ABM, AUTENTICACIÓN Y PERMISOS
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa el estado real del repositorio. Aplica la decisión de bajas documentada: archivar o anular conservando historial, sin borrado físico desde la aplicación de registros vinculados. Completa las operaciones de edición pendientes para obligaciones, pagos y aumentos, y las bajas seguras que falten. Implementa inicio de sesión y los roles Administrator, Operator y ReadOnly según el documento. Administrator puede gestionar usuarios y autorizar archivos/anulaciones; Operator puede crear y editar; ReadOnly solo consulta. Protege las rutas y operaciones en el backend/API además de ajustar la interfaz. Las anulaciones deben guardar fecha, usuario y motivo; los registros archivados no deben aparecer por defecto y deben poder consultarse mediante filtro. Usa almacenamiento seguro de contraseñas y configuración; no agregues credenciales reales ni una contraseña fija al repositorio. Antes de cambiar el esquema, enumera tablas/campos/relaciones y explica cómo se crea de forma segura el primer usuario administrador local. No implementes otros módulos ni publiques la aplicación. Al terminar, resume permisos, pantallas, migraciones, configuración y pendientes.”
+
+PROMPT 10 — REDISEÑO VISUAL DEL FRONTEND
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa todas las pantallas existentes. Mejora el diseño visual para que el CRM se sienta como una aplicación profesional de gestión inmobiliaria de Monferini. Conserva funciones, rutas, datos y reglas de negocio; esta tarea es de frontend y no debe cambiar el modelo de datos ni la API.
+
+Usa azul Monferini #0A50D2, blanco, negro y grises neutros. Busco una interfaz limpia, actual, ordenada y cómoda para usar durante muchas horas. Usa el azul en acciones principales, navegación activa y acentos; reserva colores de estado para etiquetas claras y consistentes. Evita fondos recargados, degradados fuertes, sombras exageradas y exceso de tarjetas.
+
+Unifica encabezado, navegación, títulos, botones, formularios, tablas, filtros, mensajes de error y estados vacíos. En escritorio, prioriza navegación clara y tablas legibles. En celular, adapta menús, formularios y listados para evitar desplazamiento horizontal innecesario. Mantén buen contraste y controles cómodos para tocar. Puedes usar detalles geométricos muy sutiles como acentos de marca, sin afectar la lectura. No uses ilustraciones decorativas grandes ni cambies a tema oscuro.
+
+Revisa Contactos, Propiedades, Contratos, pagos, aumentos y Movimientos para que se vean parte del mismo sistema. Primero resume los componentes y pantallas que vas a ajustar; luego implementa sobre la estructura existente, sin sumar dependencias salvo necesidad real. Al terminar, indica los archivos modificados y las pantallas revisadas.”
+
+PROMPT 11 — IMPORTAR CONSULTAS DE MERCADO LIBRE
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa Contacts, Inquiries y FollowUps. Implementa únicamente la Etapa 4: importación de consultas desde Excel de Mercado Libre. Permite seleccionar archivo, revisar una vista previa, validar campos y mostrar errores por fila antes de guardar. Detecta posibles duplicados usando los datos disponibles, pero deja que el usuario decida qué hacer; no descartes filas silenciosamente, no crees contactos duplicados sin advertencia y no envíes mensajes. Conserva los datos originales importados cuando sean necesarios para revisar el origen. Antes de cambiar el esquema, enumera cambios y relaciones. Al terminar, informa formatos/columnas admitidos, pantallas, archivos, migraciones, comandos y pendientes.”
+
+PROMPT 12 — RELEVAMIENTO DEL CIRCUITO DE ALQUILERES (SIN PROGRAMAR)
+“Lee CRM_Inmobiliaria_Monferini_Copilot.txt y revisa los módulos RentalContracts, ContractParties, Obligations, Payments, ContractRentAdjustments y FinancialMovements. No modifiques código ni base de datos. Prepara una propuesta sencilla del circuito de administración de alquileres de punta a punta para que Monferini la revise: contrato vigente, importes y ajustes, emisión/control de obligaciones, cobro total o parcial, gastos del inmueble, cálculo de honorarios si aplica, liquidación al propietario, comprobantes y cierre del período. Distingue claramente qué datos ya guarda el CRM, qué falta y qué decisiones de negocio necesita confirmar Monferini. Señala especialmente cómo evitar duplicar Payments y FinancialMovements y cómo mantener separados ARS y USD. No inventes porcentajes, fechas de vencimiento, reglas legales ni prácticas internas. Entrega un flujo numerado y una lista breve de preguntas para validar antes de programar.”
 
 REGLAS DE ENTREGA PARA CADA TAREA
 - Mantener cambios acotados y coherentes con la estructura existente.

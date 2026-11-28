@@ -272,6 +272,105 @@ namespace Monferini.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Monferini.FollowUp", b =>
+                {
+                    b.Property<int>("FollowUpId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FollowUpId"));
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("InquiryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("FollowUpId");
+
+                    b.HasIndex("ContactId");
+
+                    b.HasIndex("DueAt");
+
+                    b.HasIndex("InquiryId");
+
+                    b.ToTable("FollowUps", (string)null);
+                });
+
+            modelBuilder.Entity("Monferini.Inquiry", b =>
+                {
+                    b.Property<int>("InquiryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InquiryId"));
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImportSourceData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("OperationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("InquiryId");
+
+                    b.HasIndex("ContactId");
+
+                    b.HasIndex("OperationId");
+
+                    b.HasIndex("ReceivedAt");
+
+                    b.ToTable("Inquiries", (string)null);
+                });
+
             modelBuilder.Entity("Monferini.Obligation", b =>
                 {
                     b.Property<int>("ObligationId")
@@ -663,6 +762,42 @@ namespace Monferini.Migrations
                     b.Navigation("Contact");
                 });
 
+            modelBuilder.Entity("Monferini.FollowUp", b =>
+                {
+                    b.HasOne("Monferini.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Monferini.Inquiry", "Inquiry")
+                        .WithMany("FollowUps")
+                        .HasForeignKey("InquiryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Contact");
+
+                    b.Navigation("Inquiry");
+                });
+
+            modelBuilder.Entity("Monferini.Inquiry", b =>
+                {
+                    b.HasOne("Monferini.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Monferini.PropertyOperation", "Operation")
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Contact");
+
+                    b.Navigation("Operation");
+                });
+
             modelBuilder.Entity("Monferini.Obligation", b =>
                 {
                     b.HasOne("Monferini.CrmAccount", null)
@@ -723,11 +858,13 @@ namespace Monferini.Migrations
                         .HasForeignKey("ArchivedBy")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Monferini.Property", null)
+                    b.HasOne("Monferini.Property", "Property")
                         .WithMany("Operations")
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("Monferini.RentalContract", b =>
@@ -749,6 +886,11 @@ namespace Monferini.Migrations
             modelBuilder.Entity("Monferini.Contact", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Monferini.Inquiry", b =>
+                {
+                    b.Navigation("FollowUps");
                 });
 
             modelBuilder.Entity("Monferini.Obligation", b =>

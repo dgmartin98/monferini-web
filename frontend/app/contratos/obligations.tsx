@@ -44,9 +44,9 @@ export async function obligationRequest<T>(path: string, init?: RequestInit): Pr
   throw new Error("No se pudo completar la operación. Revisá que la API y SQL Server estén activos.");
 }
 
-export function PaymentList({ row, actions }: { row: Obligation; actions?: (payment: Payment) => ReactNode }) {
+export function PaymentList({ row, actions, showArchived = false }: { row: Obligation; actions?: (payment: Payment) => ReactNode; showArchived?: boolean }) {
   return <ul>
-    {row.payments.map(payment => (
+    {row.payments.filter(payment => showArchived || !payment.archivedAt).map(payment => (
       <li key={payment.paymentId}>
         {formatDate(payment.paidAt)} · {money(payment.amount, row.currency)}
         {payment.paymentMethod && " · " + payment.paymentMethod}
@@ -70,6 +70,7 @@ export function ContractObligations({ contractId, readOnly = false }: { contract
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -125,8 +126,9 @@ export function ContractObligations({ contractId, readOnly = false }: { contract
       {notice && <p role="status" className="success">{notice}</p>}
       {loadError && <p role="alert" className="error">{loadError}</p>}
       {loadError && <button className="secondary" onClick={refresh}>Volver a intentar</button>}
+      <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir anulados</label>
       {loading && <p className="panel inset" role="status">Cargando obligaciones…</p>}
-      {!loading && !loadError && rows.length === 0 && !form &&
+      {!loading && !loadError && rows.filter(row => showArchived || !row.archivedAt).length === 0 && !form &&
         <p className="panel inset">Todavía no hay obligaciones.</p>}
 
       {form && (
@@ -160,7 +162,7 @@ export function ContractObligations({ contractId, readOnly = false }: { contract
         </form>
       )}
 
-      {rows.map(row => (
+      {rows.filter(row => showArchived || !row.archivedAt).map(row => (
         <article key={row.obligationId} className="panel inset operation">
           <div className="heading">
             <h3>{row.concept}{row.period && " · " + row.period}</h3>
@@ -181,7 +183,7 @@ export function ContractObligations({ contractId, readOnly = false }: { contract
           {!form && <ArchiveAction kind="obligations" id={row.obligationId} record={row} annul done={refresh} />}
           {row.payments.length > 0 && <>
             <h4>Pagos registrados</h4>
-            <PaymentList row={row} actions={payment => !form && !payment.archivedAt && <div className="actions">
+            <PaymentList row={row} showArchived={showArchived} actions={payment => !form && !payment.archivedAt && <div className="actions">
               {canWrite && !row.archivedAt && <button className="secondary" onClick={() => open({ kind: "payment", row, payment })}>Editar pago</button>}
               <ArchiveAction kind="payments" id={payment.paymentId} record={payment} annul done={refresh} />
             </div>} />

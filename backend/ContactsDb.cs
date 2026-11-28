@@ -45,6 +45,7 @@ public sealed class ContactsDb(DbContextOptions<ContactsDb> options) : DbContext
         RentalObligationModel.Configure(model);
         ContractRentAdjustmentModel.Configure(model);
         FinancialMovementModel.Configure(model);
+        InquiryModel.Configure(model);
         CrmAccounts.Configure(model);
         RecordArchives.Configure(model);
     }

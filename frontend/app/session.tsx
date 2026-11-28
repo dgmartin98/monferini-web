@@ -5,13 +5,13 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { jsonRequest } from "./propiedades/model";
 
-export const accountRoles = { Administrator: "Administrador", Operator: "Operador", Reader: "Consulta" };
+export const accountRoles = { Administrator: "Administrador", Operator: "Operador", ReadOnly: "Consulta" };
 export type Account = { crmAccountId: number; username: string; role: keyof typeof accountRoles; active?: boolean };
 export type ArchiveFields = { archivedAt?: string | null; archiveReason?: string | null };
 
 const Session = createContext<Account | null>(null);
 export function useSession() { return useContext(Session); }
-export function useCanWrite() { const account = useSession(); return Boolean(account && account.role !== "Reader"); }
+export function useCanWrite() { const account = useSession(); return Boolean(account && account.role !== "ReadOnly"); }
 
 export async function sessionRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + path, { cache: "no-store", ...init });
@@ -73,6 +73,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
         <Link href="/">Contactos</Link><Link href="/propiedades">Inmuebles</Link>
         <Link href="/contratos">Contratos</Link><Link href="/pagos">Historial de pagos</Link>
         <Link href="/aumentos">Aumentos</Link><Link href="/movimientos">Movimientos</Link>
+        <Link href="/consultas">Consultas y seguimientos</Link><Link href="/consultas/importar">Importar Excel</Link>
         {account.role === "Administrator" && <Link href="/usuarios">Usuarios</Link>}
         <button type="button" disabled={busy} onClick={() => void logout()}>Cerrar sesión</button>
       </nav>}

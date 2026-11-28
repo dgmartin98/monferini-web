@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Monferini;
 
-internal enum CrmRole { Administrator, Operator, Reader }
+internal enum CrmRole { Administrator, Operator, ReadOnly }
 
 internal sealed class CrmAccount
 {

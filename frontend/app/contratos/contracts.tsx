@@ -130,6 +130,7 @@ export default function Contracts({ initialId }: { initialId?: number }) {
   const [propertyId, setPropertyId] = useState("");
   const [contactId, setContactId] = useState("");
   const [status, setStatus] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
 
   const properties = Array.from(new Map(rows.map(row => [row.propertyId, row])).values())
     .sort((left, right) => address(left).localeCompare(address(right), "es-AR"));
@@ -137,6 +138,7 @@ export default function Contracts({ initialId }: { initialId?: number }) {
     [party.contactId, party] as const))).values())
     .sort((left, right) => left.name.localeCompare(right.name, "es-AR"));
   const matches = rows.filter(row =>
+    (showArchived || !row.archivedAt) &&
     (!propertyId || row.propertyId === Number(propertyId)) &&
     (!contactId || row.parties.some(party => party.contactId === Number(contactId))) &&
     (!status || row.status === status));
@@ -235,6 +237,7 @@ export default function Contracts({ initialId }: { initialId?: number }) {
 
       {view.kind === "list" && !loading && !listError && rows.length > 0 && (
         <div className="property-filters" role="group" aria-label="Filtros de contratos">
+          <label className="archive-filter"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} /> Incluir archivados</label>
           <RentalFilters properties={properties} contacts={contacts}
             propertyId={propertyId} contactId={contactId}
             onPropertyChange={setPropertyId} onContactChange={setContactId} />
